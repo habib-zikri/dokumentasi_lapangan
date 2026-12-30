@@ -7,6 +7,7 @@ import '../utils/izin_perangkat.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/foto_card.dart';
 import 'detail_foto_screen.dart';
+import 'kamera_preview_screen.dart';
 
 enum UrutanGaleri { terbaru, terlama, judulAZ, judulZA }
 
@@ -431,6 +432,18 @@ class _GaleriScreenState extends State<GaleriScreen> {
                 _tambahFoto(context, dariKamera: false);
               },
             ),
+            ListTile(
+           leading: const Icon(Icons.videocam),
+           title: const Text('Kamera Langsung (Live Preview)'),
+           onTap: () {
+             Navigator.of(sheetContext).pop();
+             Navigator.of(context).push(
+               MaterialPageRoute(
+                 builder: (_) => const KameraPreviewScreen(),
+               ),
+             );
+           },
+         ),
           ],
         ),
       ),

@@ -55,6 +55,11 @@ class DokumentasiProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Menambahkan [FotoDokumentasi] yang sudah siap (misalnya dari KameraPreviewScreen).
+  void tambahFoto(FotoDokumentasi foto) {
+    _daftarFoto.insert(0, foto);
+    notifyListeners();
+  }
   /// Mengganti judul foto dengan [id] tertentu.
   void ubahJudul(String id, String judulBaru) {
     final indeks = _daftarFoto.indexWhere((foto) => foto.id == id);
