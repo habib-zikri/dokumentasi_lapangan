@@ -115,6 +115,59 @@ class GaleriScreen extends StatelessWidget {
     DokumentasiProvider provider,
     FotoDokumentasi foto,
   ) {
+    Future<void> _tampilkanDialogUbahJudul(
+    BuildContext context,
+    FotoDokumentasi foto,
+  ) async {
+    final controller = TextEditingController(text: foto.judul);
+    final formKey = GlobalKey<FormState>();
+
+    final simpan = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Ubah Judul Foto'),
+        content: Form(
+          key: formKey,
+          child: TextFormField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Judul foto',
+              border: OutlineInputBorder(),
+            ),
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'Judul tidak boleh kosong';
+              }
+              return null;
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.of(dialogContext).pop(true);
+              }
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+
+    if (simpan == true && context.mounted) {
+      final judulBaru = controller.text.trim();
+      context.read<DokumentasiProvider>().ubahJudul(foto.id, judulBaru);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Judul diubah menjadi "$judulBaru"')),
+      );
+    };
+  }
     showModalBottomSheet<void>(
       context: context,
       builder: (sheetContext) => SafeArea(
@@ -127,6 +180,14 @@ class GaleriScreen extends StatelessWidget {
               onTap: () {
                 Navigator.of(sheetContext).pop();
                 _bukaDetail(context, foto);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit),
+              title: const Text('Ubah Judul'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _tampilkanDialogUbahJudul(context, foto);
               },
             ),
             ListTile(
