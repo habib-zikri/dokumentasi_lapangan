@@ -138,4 +138,28 @@ class DokumentasiProvider extends ChangeNotifier {
     await _penyimpananService.simpanCatatanJson(_daftarFoto);
     notifyListeners();
   }
+  /// Membuat backup catatan JSON dan mengembalikan path berkas backup.
+  Future<String?> backupCatatan() async {
+    try {
+      final berkas = await _penyimpananService.backupCatatanJson();
+      return berkas.path;
+    } catch (e) {
+      _pesanError = 'Gagal membuat backup: $e';
+      notifyListeners();
+      return null;
+    }
+  }
+
+  /// Memulihkan catatan dari berkas backup lalu memuat ulang daftar foto.
+  Future<bool> pulihkanCatatan(String pathBackup) async {
+    try {
+      await _penyimpananService.pulihkanCatatanJson(pathBackup);
+      await muatDariPenyimpanan();
+      return true;
+    } catch (e) {
+      _pesanError = 'Gagal memulihkan catatan: $e';
+      notifyListeners();
+      return false;
+    }
+  }
 }

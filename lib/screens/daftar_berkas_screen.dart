@@ -54,6 +54,11 @@ class _DaftarBerkasScreenState extends State<DaftarBerkasScreen> {
     return p.endsWith('.jpg') || p.endsWith('.jpeg') || p.endsWith('.png');
   }
 
+  bool _berkasBackup(String path) {
+    final nama = namaBerkas(path).toLowerCase();
+    return nama.startsWith('catatan_backup_') && nama.endsWith('.json');
+  }
+
   List<(File, int, DateTime)> _urutkan(List<(File, int, DateTime)> daftar) {
     final salinan = List<(File, int, DateTime)>.of(daftar);
     switch (_modeUrut) {
@@ -71,6 +76,53 @@ class _DaftarBerkasScreenState extends State<DaftarBerkasScreen> {
         break;
     }
     return salinan;
+  }
+
+  Future<void> _buatBackup() async {
+    final provider = context.read<DokumentasiProvider>();
+    final path = await provider.backupCatatan();
+    if (!mounted) return;
+    final pesan = path != null
+        ? 'Backup dibuat: ${namaBerkas(path)}'
+        : (provider.pesanError ?? 'Gagal membuat backup.');
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
+    if (path != null) _segarkan();
+  }
+
+  Future<void> _konfirmasiRestore(File berkas) async {
+    final setuju = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Restore Catatan JSON'),
+        content: Text(
+          'Pulihkan catatan_dokumentasi.json dari ${namaBerkas(berkas.path)}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Pulihkan'),
+          ),
+        ],
+      ),
+    );
+    if (setuju != true || !mounted) return;
+    final provider = context.read<DokumentasiProvider>();
+    final berhasil = await provider.pulihkanCatatan(berkas.path);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          berhasil
+              ? 'Catatan berhasil dipulihkan dan galeri dimuat ulang.'
+              : (provider.pesanError ?? 'Gagal memulihkan catatan.'),
+        ),
+      ),
+    );
+    _segarkan();
   }
 
   Future<void> _konfirmasiHapus(File berkas) async {
@@ -106,6 +158,11 @@ class _DaftarBerkasScreenState extends State<DaftarBerkasScreen> {
       appBar: AppBar(
         title: const Text('Daftar Berkas'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.backup),
+            tooltip: 'Backup Catatan JSON',
+            onPressed: _buatBackup,
+          ),
           PopupMenuButton<ModeUrut>(
             icon: const Icon(Icons.sort),
             tooltip: 'Urutkan berkas',
@@ -207,14 +264,23 @@ class _DaftarBerkasScreenState extends State<DaftarBerkasScreen> {
                   itemBuilder: (context, indeks) {
                     final (berkas, ukuran, diubah) = daftar[indeks];
                     final gambar = _berkasGambar(berkas.path);
+                    final backup = _berkasBackup(berkas.path);
                     return ListTile(
                       leading: gambar
-                          ? Image.file(berkas,
-                              width: 56, height: 56, fit: BoxFit.cover)
-                          : const Icon(Icons.description, size: 40),
+                          ? Image.file(
+                              berkas,
+                              width: 56,
+                              height: 56,
+                              fit: BoxFit.cover,
+                            )
+                          : Icon(
+                              backup ? Icons.restore : Icons.description,
+                              size: 40,
+                            ),
                       title: Text(namaBerkas(berkas.path)),
                       subtitle: Text(
-                        '${formatUkuran(ukuran)} • ${formatTanggal(diubah)}',
+                        '${formatUkuran(ukuran)} • ${formatTanggal(diubah)}'
+                        '${backup ? ' (ketuk untuk restore)' : ''}',
                       ),
                       trailing: IconButton(
                         icon: const Icon(Icons.delete),
@@ -248,7 +314,9 @@ class _DaftarBerkasScreenState extends State<DaftarBerkasScreen> {
                                 ),
                               );
                             }
-                          : null,
+                          : backup
+                              ? () => _konfirmasiRestore(berkas)
+                              : null,
                     );
                   },
                 );

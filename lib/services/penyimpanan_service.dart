@@ -104,4 +104,29 @@ class PenyimpananService {
       return [];
     }
   }
+  /// Menyalin catatan_dokumentasi.json menjadi berkas backup bertanggal.
+  Future<File> backupCatatanJson() async {
+    final catatan = await _berkasCatatan();
+    if (!await catatan.exists()) {
+      throw const FileSystemException('Catatan JSON belum tersedia.');
+    }
+    final dir = await direktoriPermanen();
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final backup = File('${dir.path}/catatan_backup_$timestamp.json');
+    return catatan.copy(backup.path);
+  }
+
+  /// Memulihkan catatan_dokumentasi.json dari berkas backup terpilih.
+  Future<void> pulihkanCatatanJson(String pathBackup) async {
+    final dir = await direktoriPermanen();
+    if (!pathBackup.startsWith('${dir.path}/')) {
+      throw ArgumentError('Berkas backup harus berada di direktori aplikasi.');
+    }
+    final backup = File(pathBackup);
+    if (!await backup.exists()) {
+      throw FileSystemException('Berkas backup tidak ditemukan', pathBackup);
+    }
+    final catatan = await _berkasCatatan();
+    await backup.copy(catatan.path);
+  }
 }
